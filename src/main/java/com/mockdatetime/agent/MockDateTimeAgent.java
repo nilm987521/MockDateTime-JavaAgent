@@ -7,7 +7,8 @@ import java.util.jar.JarFile;
  * Java Agent entry point for mocking Date and LocalDateTime.
  * <p>
  * Usage:
- * java -javaagent:mock-datetime-agent-1.0.0.jar -Dmock.datetime=2024-01-01T10:30:00 -jar your-app.jar
+ * export MOCK_DATETIME=2024-01-01T10:30:00
+ * java -javaagent:mock-datetime-agent-1.0.0.jar -jar your-app.jar
  */
 public class MockDateTimeAgent {
 
@@ -27,22 +28,29 @@ public class MockDateTimeAgent {
             e.printStackTrace();
         }
 
-        // Initialize configuration
+        // Initialize configuration BEFORE registering transformer
+        // This ensures MockTimeConfig is loaded and available when Date class is transformed
         MockTimeConfig.initialize();
+
+        // Force load MockTimeConfig class to bootstrap classloader
+        try {
+            Class.forName("com.mockdatetime.agent.MockTimeConfig", true, null);
+            System.out.println("[MockDateTime] Pre-loaded MockTimeConfig to bootstrap classloader");
+        } catch (ClassNotFoundException e) {
+            // Already loaded, ignore
+        }
 
         // Register transformer
         inst.addTransformer(new DateTimeTransformer(), true);
 
         System.out.println("[MockDateTime] Agent successfully installed");
         System.out.println("[MockDateTime] Will intercept:");
+        System.out.println("[MockDateTime]   - new Date() (indirectly via System.currentTimeMillis())");
         System.out.println("[MockDateTime]   - LocalDateTime.now()");
         System.out.println("[MockDateTime]   - LocalDate.now()");
         System.out.println("[MockDateTime]   - LocalTime.now()");
         System.out.println("[MockDateTime]   - System.currentTimeMillis()");
         System.out.println("[MockDateTime]   - Clock.millis() / Clock.instant()");
-        System.out.println("[MockDateTime] ");
-        System.out.println("[MockDateTime] NOTE: new Date() is NOT intercepted due to JVM limitations.");
-        System.out.println("[MockDateTime] Use LocalDateTime or System.currentTimeMillis() instead.");
         System.out.println("========================================");
     }
 

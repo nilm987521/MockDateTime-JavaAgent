@@ -27,11 +27,18 @@ public class DateTimeTransformer implements ClassFileTransformer {
             return null;
         }
 
-        // Skip JDK internal classes
-        if (className != null && (className.startsWith("sun/") ||
-                                   className.startsWith("jdk/") ||
-                                   className.startsWith("java/lang/invoke/"))) {
-            return null;
+        // Skip JDK internal classes to avoid classloader issues
+        if (className != null) {
+            // Skip sun.*, jdk.*, java/lang/invoke/*
+            if (className.startsWith("sun/") ||
+                className.startsWith("jdk/") ||
+                className.startsWith("java/lang/invoke/")) {
+                return null;
+            }
+
+            // Allow java/util/* (including Date class) to be transformed
+            // This allows new Date() to be mocked indirectly through System.currentTimeMillis()
+            // Allow java/time/* classes (Clock, Instant, etc.) - needed for LocalDateTime.now()
         }
 
         try {
